@@ -12,15 +12,16 @@ NOTE: THIS IS NOT YET SUPPORTED AND MAY
 REQUIRE MODIFICATION TO BE FUNCTIONAL
 '''
 
+
 #############################################################
-#IMPORT MODULES
+# IMPORT MODULES
 #############################################################
 import os
 import sys
 import csv
 import time
 import psutil
-import cv2
+#import cv2
 from datetime import datetime
 from picamera.array import PiRGBArray
 from picamera import PiCamera
@@ -31,20 +32,21 @@ from picamera import PiCamera
 #############################################################
 def cam_test(data_dirname):
 
-    #define inputs
+    # load inputs
+    config_file = os.path.join(os.path.dirname(__file__), "data.json")
+    with open(config_file) as f:
+        data = json.load(f)
     time_interval  = 1 #sec
     ttime=[]
 
-    #allocate available mem
     print('starting cam monitor!')
-    
     upsets=[]
 
     start = time.time()
     # initialize the camera
     #cam = cv2.VideoCapture(0)   # 0 -> index of camera
     camera = PiCamera()
-    
+
     while True:
         
         end = time.time()
@@ -97,19 +99,18 @@ def cam_test(data_dirname):
             now = now.replace(' ','_')
             now = now.replace(':','-')
 
-            #write stuff
- 
-            with open(os.path.join(data_dirname , now+'cam_log.csv'),'w', newline='') as csv_file:
+            # write stuff
+            with open(os.path.join(data_dirname , now+'_picam_log.csv'),'w', newline='') as csv_file:
                  writer=csv.writer(csv_file)
                  writer.writerow(keys)  
                  writer.writerows(zip(*[data[key] for  key in keys]))
 
-            #reset vars
+            # reset vars
             ttime=[]
             upsets=[]
 
 
-            #reset time
+            # reset time
             start = time.time()
 
 
@@ -121,14 +122,12 @@ if __name__ == '__main__':
     try:
         data_dirname = sys.argv[1]
     except:
-        data_dirname = '../data/demo'
-    if os.path.exists(os.path.join(data_dirname)):
+        data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'demo')
+
+    if os.path.exists(data_dirname):
         pass
     else:
-        os.makedirs(os.path.join(data_dirname))
+        os.makedirs(data_dirname)
     #print(data_dirname)
     cam_test(data_dirname)
-
-
-
 

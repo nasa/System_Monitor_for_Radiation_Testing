@@ -1,22 +1,18 @@
 # System Monitor for Radiation Testing (SMRT)
 
-SMRT is a Python®-based software package intended to monitor computer system performance during radiation testing.
+SMRT is a Python-based software package intended to monitor computer system performance during radiation testing.
 
-----
-
-**Table of Contents**
-
-[[_TOC_]]
+This software is intended to capture broad data across the system, enabling holistic, apples-to-apples comparisons across hardware.
 
 ----
 
 # Purpose
 
-This tool is intended to provide a comprehensive, cross-platform (Windows®/Linux®, Intel®/ARM®, etc.) test suite geared towards assessing computer performance as they go through radiation testing.  It's hoped that this will be widely adopted by the aerospace avionics community, creating a common standard for radiation survivability of computers (especially commercial-off-the-shelf single board computers) and that the community will continually improve this tool.
+This tool is intended to provide a comprehensive, cross-platform (Windows®/Linux®, Intel®/ARM®, etc.) test suite geared towards assessing holistic computer performance as they go through radiation testing.  It's hoped that this will be widely adopted by the aerospace avionics community, creating a common standard for radiation survivability of computers (especially commercial-off-the-shelf single board computers) and that the community will continually improve this tool.
 
 # Questions/Comments/Concerns?
 
-The best way to get these things addressed is to open an issue on GitHub® and/or email the developer (samuel.m.pedrotty@nasa.gov).  Don't hesitate to reach out-- it's likely others also have your questions/comments/concerns.  We encourage users to add capability and fix bugs and then submit merge/pull requests to have their improvements brought back to the repository for all to benefit from.
+The best way to get these things addressed is to open an issue on GitHub and/or email the developer (samuel.m.pedrotty@nasa.gov).  Don't hesitate to reach out-- it's likely others also have your questions/comments/concerns.  We encourage users to add capability and fix bugs and then submit merge/pull requests to have their improvements brought back to the repository for all to benefit from.
 
 # Basic Use
 
@@ -37,8 +33,8 @@ It's assumed that all of the interfaces of the computer under test will be conne
 
 ## Pre-test
 
-1. appropriately install the Operating System on the computer (this software should support Linux and Windows)
-2. move the repository to the computer
+1. appropriately install the Operating System on the computer (SMRT should support Linux and Windows)
+2. move the SMRT repository to the computer
 3. install Python 3
 4. run the install script in the "setup" directory
 5. update the user input section of the "start_tests.py" script in the "py_src" directory
@@ -92,8 +88,31 @@ This script records the number of network adapters detected and will print *NUMB
 
 This script concatenates and loads all data in the most recently created data folder.  It then plots the data and, depending on a user-set flag, can also save the plots and pngs.
 
+
+# Changelog
+
+## v1.1, 2026
+
+General bug fixes, updates, logging improvement.
+
+## v1.0, 2019
+
+Original release.
+
+
+# Prior Use
+
+v1.0 was used in a test campaign to assess single board computers (https://ntrs.nasa.gov/citations/20200000734).
+
+
+# Verification
+
+This version of the software has been verified on a Windows 11 HP Laptop and a UP 4000 Single Board Computer running Ubuntu 26.
+
+
 # Known Issues and Forward Work
-1. The CPU temperature code only works on Linux operating systems.  Windows CPU temp values are hard-coded to 9999
+1. The CPU temperature code only works on Linux operating systems.  Windows CPU temp values are hard-coded to nan
 2. The test_disks and test_networks scripts leave much to the user to parse in post-processing.  This should be intelligently handled by the tool.
-3. The CPU frequency code only works on Linux operating systems.  Windows CPU frequency values are fixed to the system's base clock speed.
+3. The CPU frequency code may only work on Linux operating systems.  Windows CPU frequency values are fixed to the system's base clock speed on certain Windows systems.
+4. Additional device detection and status logging would be beneficial (e.g., USB devices)
 

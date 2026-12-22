@@ -8,8 +8,9 @@ This script is intended to consume RAM
 and monitor it for changed values
 '''
 
+
 #############################################################
-#IMPORT MODULES
+# IMPORT MODULES
 #############################################################
 import os
 import sys
@@ -25,21 +26,22 @@ from datetime import datetime
 #############################################################
 def ram_test(data_dirname):
 
-    #load inputs
-    with open('data.json') as f:
+    # load inputs
+    config_file = os.path.join(os.path.dirname(__file__), "data.json")
+    with open(config_file) as f:
         data = json.load(f)
     data_save_interval = data['data_save_interval']
     test_cycle_time = data['test_cycle_time']
     ram_pct_to_use = data['ram_pct_to_use']
 
-    #define vars
+    # define vars
     ttime=[]
     upsets=[]
     ram_pct_used=[]
 
     print(str(time.time()) + ': starting RAM monitor!')
 
-    #allocate available mem
+    # allocate available mem
     ram_soaker = []
     ram_info = psutil.virtual_memory()
     ram_pct = int(ram_info[2])
@@ -93,19 +95,19 @@ def ram_test(data_dirname):
             now = now.replace(' ','_')
             now = now.replace(':','-')
 
-            #write stuff
+            # write stuff
             keys=sorted(data.keys())
-            with open(os.path.join(data_dirname, now+'ram_log.csv'),'w', newline='') as csv_file:
+            with open(os.path.join(data_dirname, now+'_ram_log.csv'),'w', newline='') as csv_file:
                  writer=csv.writer(csv_file)
                  writer.writerow(keys)
                  writer.writerows(zip(*[data[key] for key in keys]))
 
-            #reset vars
+            # reset vars
             ttime=[]
             upsets=[]
             ram_pct_used=[]
 
-            #reset time
+            # reset time
             start = time.time()
 
 
@@ -117,13 +119,12 @@ if __name__ == '__main__':
     try:
         data_dirname = sys.argv[1]
     except:
-        data_dirname = '../data/demo'
-    if os.path.exists(os.path.join(data_dirname)):
+        data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'demo')
+
+    if os.path.exists(data_dirname):
         pass
     else:
-        os.makedirs(os.path.join(data_dirname))
+        os.makedirs(data_dirname)
     #print(data_dirname)
     ram_test(data_dirname)
-
-
 

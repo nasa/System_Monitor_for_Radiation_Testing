@@ -8,8 +8,9 @@ This script is intended to
 check and record network information
 '''
 
+
 #############################################################
-#IMPORT MODULES
+# IMPORT MODULES
 #############################################################
 import os
 import sys
@@ -25,13 +26,14 @@ from datetime import datetime
 #############################################################
 def network_test(data_dirname):
 
-    #load inputs
-    with open('data.json') as f:
+    # load inputs
+    config_file = os.path.join(os.path.dirname(__file__), "data.json")
+    with open(config_file) as f:
         data = json.load(f)
     data_save_interval = data['data_save_interval']
     test_cycle_time = data['test_cycle_time']
 
-    #define vars
+    # define vars
     ttime=[]
     net_info=[]
     num_detected_adapters=[]
@@ -48,7 +50,7 @@ def network_test(data_dirname):
 
         end = time.time()
 
-        #grab network information
+        # grab network information
         ttime+=[time.time()]
         net_info+=[psutil.net_io_counters(pernic=True)]
         num_detected_adapters+=[len(net_info[-1])]
@@ -72,19 +74,19 @@ def network_test(data_dirname):
             now = now.replace(' ','_')
             now = now.replace(':','-')
 
-            #write stuff
+            # write stuff
             keys=sorted(data.keys())
-            with open(os.path.join(data_dirname, now+'net_log.csv'),'w', newline='') as csv_file:
+            with open(os.path.join(data_dirname, now+'_net_log.csv'),'w', newline='') as csv_file:
                  writer=csv.writer(csv_file)
                  writer.writerow(keys)
                  writer.writerows(zip(*[data[key] for key in keys]))
 
-            #reset vars
+            # reset vars
             ttime=[]
             net_info=[]
             num_detected_adapters=[]
 
-            #reset time
+            # reset time
             start = time.time()
 
 
@@ -96,13 +98,12 @@ if __name__ == '__main__':
     try:
         data_dirname = sys.argv[1]
     except:
-        data_dirname = '../data/demo'
-    if os.path.exists(os.path.join(data_dirname)):
+        data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'demo')
+
+    if os.path.exists(data_dirname):
         pass
     else:
-        os.makedirs(os.path.join(data_dirname))
+        os.makedirs(data_dirname)
     #print(data_dirname)
     network_test(data_dirname)
-
-
 

@@ -9,8 +9,9 @@ the data captured by the test
 scripts
 '''
 
+
 #############################################################
-#IMPORT MODULES
+# IMPORT MODULES
 #############################################################
 import os
 import csv
@@ -31,35 +32,40 @@ save_plot = True
 #############################################################
 # SUPPORT FUNCTIONS
 #############################################################
-
 def find_and_load_data(keyword):
 
-    print("\nLoading: " + keyword)
-
     # list data
-    dir_list = os.listdir('../data')
+    data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data')
+    dir_list = os.listdir(data_dir)
     dir_list.sort()
     if len(dir_list) > 1:
         try: dir_list.remove('demo')
         except: pass
-    data_dir = dir_list[-1]
+    test_data_dir = dir_list[-1]
 
-    print("Using folder: " + str(os.path.join('..','data',data_dir)))
-    data_file_list = os.listdir(os.path.join('..','data',data_dir))
+    selected_dir = os.path.join(data_dir,test_data_dir)
+    data_file_list = os.listdir(selected_dir)
+
+    print("\nUsing folder: " + str(selected_dir))
+    print("    Loading csv files with keyword: " + keyword)
 
     the_files = []
     for filename in data_file_list:
-        if keyword in filename: the_files+=[filename]
+        if keyword in filename and ".csv" in filename: the_files+=[filename]
 
     the_data = []
     for filename in the_files:
-        df = pd.read_csv(os.path.join('..','data',data_dir,filename))
-        the_data+= [df]
+        print("        Loading: "+filename)
+        try:
+            df = pd.read_csv(os.path.join(selected_dir,filename))
+            the_data+= [df]
+        except (pd.errors.EmptyDataError, pd.errors.ParserError) as err:
+            print(f"Skipping {path}: {err}")
 
     result = pd.concat(the_data)
     result.sort_values(by=['time'], inplace=True)
 
-    return result
+    return result, selected_dir
 
 
 #############################################################
@@ -67,37 +73,25 @@ def find_and_load_data(keyword):
 #############################################################
 
 # Load and concatenate data
-try:
-    ram_data = find_and_load_data("ram")
-    ram_data_status = True
-except:
-    ram_data_status = False
-    print('Error: failed to load RAM data!')
-try:
-    net_data = find_and_load_data("net")
-    net_data_status = True
-except:
-    net_data_status = False
-    print('Error: failed to load network data!')
-try:
-    cpu_data = find_and_load_data("cpu")
-    cpu_data_status = True
-except:
-    cpu_data_status = False
-    print('Error: failed to load CPU data!')
-try:
-    disk_data = find_and_load_data("disk")
-    disk_data_status = True
-except:
-    disk_data_status = False
-    print('Error: failed to load disk data!')
+ram_data, selected_dir = find_and_load_data("ram")
+ram_data_status = True
+
+net_data, selected_dir = find_and_load_data("net")
+net_data_status = True
+
+cpu_data, selected_dir = find_and_load_data("cpu")
+cpu_data_status = True
+
+disk_data, selected_dir = find_and_load_data("disk")
+disk_data_status = True
 
 
 # Plot data
+print("\n\nPlotting...")
 n=0
 
 if ram_data_status:
-    #Plot RAM upsets and use
+    # Plot RAM upsets and use
     n+=1
     plt.figure(n)
     ax1=plt.subplot(211)
@@ -110,10 +104,10 @@ if ram_data_status:
     plt.ylabel('Upsets')
     plt.xlabel('System time (s)')
     if save_plot == True:
-        plt.savefig(plot_prefix+'ram_combined.png')
+        plt.savefig(os.path.join(selected_dir, plot_prefix+'ram_combined.png'))
 
 if cpu_data_status:
-    #Plot CPU use and temp
+    # Plot CPU use and temp
     n+=1
     plt.figure(n)
     ax1=plt.subplot(311)
@@ -130,10 +124,10 @@ if cpu_data_status:
     plt.ylabel('Temp (C)')
     plt.xlabel('System time (s)')
     if save_plot == True:
-        plt.savefig(plot_prefix+'cpu_combined.png')
+        plt.savefig(os.path.join(selected_dir, plot_prefix+'cpu_combined.png'))
 
 if disk_data_status:
-    #Plot num disks
+    # Plot num disks
     n+=1
     plt.figure(n)
     ax1=plt.subplot(111)
@@ -142,11 +136,11 @@ if disk_data_status:
     plt.title(title_prefix+'Number of Disks Detected')
     plt.xlabel('System time (s)')
     if save_plot == True:
-        plt.savefig(plot_prefix+'disk_combined.png')
+        plt.savefig(os.path.join(selected_dir, plot_prefix+'disk_combined.png'))
 
 
 if net_data_status:
-    #Plot num adapters
+    # Plot num adapters
     n+=1
     plt.figure(n)
     ax1=plt.subplot(111)
@@ -155,13 +149,9 @@ if net_data_status:
     plt.title(title_prefix+'Number of Network Adapters Detected')
     plt.xlabel('System time (s)')
     if save_plot == True:
-        plt.savefig(plot_prefix+'net_combined.png')
+        plt.savefig(os.path.join(selected_dir, plot_prefix+'net_combined.png'))
 
 
 
-plt.show()  #show plots
-
-
-
-
+plt.show()  # show plots
 

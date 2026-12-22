@@ -6,10 +6,14 @@ test_disks.py
 
 This script is intended to poll disks
 and record related data
+
+This script was refactored and enhanced
+with AI assistance (GPT-5.1 Gov)
 '''
 
+
 #############################################################
-#IMPORT MODULES
+# IMPORT MODULES
 #############################################################
 import os
 import sys
@@ -23,83 +27,156 @@ from datetime import datetime
 #############################################################
 # SUPPORT FUNCTIONS
 #############################################################
+def save_disk_data(data_dirname,times,num_detected_disks,disk_space_totals,disk_space_used,disk_space_free,disk_space_used_pct,disk_infos):
+    """
+    Save buffered data to CSV.
+
+    One row per sampling time.
+    Columns:
+      time, num_detected_disks,
+      disk_space_total_0, disk_space_used_0, disk_space_free_0, disk_space_used_pct_0,
+      disk_space_total_1, disk_space_used_1, ...
+      disk_info
+    """
+
+    # Determine max number of disks seen in this batch
+    max_disks = 0
+    for sample in disk_space_totals:
+        if len(sample) > max_disks:
+            max_disks = len(sample)
+
+    # Build header
+    header = ["time", "num_detected_disks"]
+    for i in range(max_disks):
+        header.append(f"disk_space_total_{i}")
+        header.append(f"disk_space_used_{i}")
+        header.append(f"disk_space_free_{i}")
+        header.append(f"disk_space_used_pct_{i}")
+    header.append("disk_info")
+
+    # Build rows
+    rows = []
+    n_samples = len(times)
+    for idx in range(n_samples):
+        row = []
+        row.append(times[idx])
+        row.append(num_detected_disks[idx])
+
+        totals_sample = disk_space_totals[idx]
+        used_sample = disk_space_used[idx]
+        free_sample = disk_space_free[idx]
+        pct_sample = disk_space_used_pct[idx]
+
+        # Pad to max_disks with 0
+        for i in range(max_disks):
+            if i < len(totals_sample):
+                row.append(totals_sample[i])
+                row.append(used_sample[i])
+                row.append(free_sample[i])
+                row.append(pct_sample[i])
+            else:
+                row.append(0)
+                row.append(0)
+                row.append(0)
+                row.append(0)
+
+        # JSON-encode disk_infos for this sample
+        row.append(json.dumps(disk_infos[idx]))
+        rows.append(row)
+
+    # Generate filename
+    timestamp = datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    filename = os.path.join(data_dirname, f"{timestamp}_disk_log.csv")
+
+    # Write CSV
+    with open(filename, "w", newline="") as f:
+        writer = csv.writer(f)
+        writer.writerow(header)
+        writer.writerows(rows)
+
+
 def disk_test(data_dirname):
 
-    #load inputs
-    with open('data.json') as f:
+    # load inputs
+    config_file = os.path.join(os.path.dirname(__file__), "data.json")
+    with open(config_file) as f:
         data = json.load(f)
     data_save_interval = data['data_save_interval']
     test_cycle_time = data['test_cycle_time']
 
-    #define vars
-    ttime=[]
-    num_detected_disks=[]
-    disk_space_total=[]
-    disk_space_used=[]
-    disk_space_free=[]
-    disk_space_used_pct=[]
-    disk_info=[]
+    # Buffers (one entry per sampling time)
+    times = []
+    num_detected_disks = []
+    disk_space_totals = []   # list of lists: [ [total_0, total_1, ...], [...], ... ]
+    disk_space_used = []
+    disk_space_free = []
+    disk_space_used_pct = []
+    disk_infos = []          # list of per-sample disk metadata
 
-    print(str(time.time()) + ': starting disk monitor!')
+    print(str(time.time()) + ": starting disk monitor!")
 
     disks = psutil.disk_partitions()
     old_num_detected_disks = len(disks)
 
-    #probably create list of drives here for data storage
+    start_time = time.time()
 
-    start = time.time()
+    # permanent loop for logging
     while True:
-
         time.sleep(test_cycle_time)
-        end = time.time()
+        now = time.time()
 
-        ttime+=[time.time()]
         disks = psutil.disk_partitions()
-        num_detected_disks+=[len(disks)]
-# how to deal with variable number of disks?
+        current_num_disks = len(disks)
 
-        disk_space_total+=[psutil.disk_usage(disks[1][0])[0]]
-        disk_space_used+=[psutil.disk_usage(disks[1][0])[1]]
-        disk_space_free+=[psutil.disk_usage(disks[1][0])[2]]
-        disk_space_used_pct+=[psutil.disk_usage(disks[1][0])[3]]
-        disk_info+=[disks]
+        times.append(now)
+        num_detected_disks.append(current_num_disks)
 
-        if num_detected_disks[-1] != old_num_detected_disks:
-            print('\n\n     NUMBER OF DISKS HAS CHANGED!\n\n')
-            print(old_num_detected_disks)
-            print(num_detected_disks)
-            old_num_detected_disks = num_detected_disks
+        # Per-sample lists for this timestamp
+        totals_sample = []
+        used_sample = []
+        free_sample = []
+        pct_sample = []
+        info_sample = []
 
-        if end-start > data_save_interval:
-            time1 = time.time()
+        # go across each partition and skip those that we can't access
+        for part in disks:
+            try:
+                usage = psutil.disk_usage(part.mountpoint)
+            except PermissionError:
+                continue
 
-            data = {'time':ttime,'num_detected_disks':num_detected_disks, 'disk_info':disk_info}
+            totals_sample.append(usage.total)
+            used_sample.append(usage.used)
+            free_sample.append(usage.free)
+            pct_sample.append(usage.percent)
 
-            now = str(datetime.now())
-            now = now.split('.')
-            now = now[0]
-            now = now.replace(' ','_')
-            now = now.replace(':','-')
+            info_sample.append({"device": part.device, "mountpoint": part.mountpoint, "fstype": part.fstype, "opts": part.opts})
 
-            #write stuff
-            keys=sorted(data.keys())
-            with open(os.path.join(data_dirname, now+'disk_log.csv'),'w', newline='') as csv_file:
-                 writer=csv.writer(csv_file)
-                 writer.writerow(keys)
-                 writer.writerows(zip(*[data[key] for key in keys]))
+        # Append per-sample vectors
+        disk_space_totals.append(totals_sample)
+        disk_space_used.append(used_sample)
+        disk_space_free.append(free_sample)
+        disk_space_used_pct.append(pct_sample)
+        disk_infos.append(info_sample)
 
-            #reset vars
-            ttime=[]
-            num_detected_disks=[]
-            disk_space_total=[]
-            disk_space_used=[]
-            disk_space_free=[]
-            disk_space_used_pct=[]
-            disk_info=[]
+        if current_num_disks != old_num_detected_disks:
+                print("\n\n     NUMBER OF DISKS HAS CHANGED!\n\n")
+                print("old:", old_num_detected_disks)
+                print("new:", current_num_disks)
+                old_num_detected_disks = current_num_disks
 
+        if now - start_time > data_save_interval:
+                save_disk_data(data_dirname,times,num_detected_disks,disk_space_totals,disk_space_used,disk_space_free,disk_space_used_pct,disk_infos)
 
-            #reset time
-            start = time.time()
+                # Reset buffers and timer
+                times = []
+                num_detected_disks = []
+                disk_space_totals = []
+                disk_space_used = []
+                disk_space_free = []
+                disk_space_used_pct = []
+                disk_infos = []
+                start_time = now
 
 
 #############################################################
@@ -110,13 +187,11 @@ if __name__ == '__main__':
     try:
         data_dirname = sys.argv[1]
     except:
-        data_dirname = '../data/demo'
-    if os.path.exists(os.path.join(data_dirname)):
+        data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'demo')
+
+    if os.path.exists(data_dirname):
         pass
     else:
-        os.makedirs(os.path.join(data_dirname))
+        os.makedirs(data_dirname)
     #print(data_dirname)
     disk_test(data_dirname)
-
-
-

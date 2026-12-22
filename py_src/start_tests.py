@@ -8,8 +8,9 @@ This script is intended to trigger and monitor
 scripts related to radiation testing
 '''
 
+
 #############################################################
-#IMPORT MODULES
+# IMPORT MODULES
 #############################################################
 import os
 import sys
@@ -22,17 +23,17 @@ from datetime import datetime
 #############################################################
 # USER INPUT
 #############################################################
-ram_pct_to_use     = 85  #%, RAM to be consumed and monitored by test program
-test_cycle_time    = 0.1 #seconds, delay between system data checks
-data_save_interval = 5   #seconds, length of time of each data file
+ram_pct_to_use     = 85  # %, RAM to be consumed and monitored by test program
+test_cycle_time    = 0.1 # seconds, delay between system data checks
+data_save_interval = 5   # seconds, length of time of each data file
 
 
 #############################################################
 # MAIN CODE
 #############################################################
 
-#create directory for data
-data_dir =   '../data'
+# create directory for data
+data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data')
 if os.path.exists(data_dir):
     pass
 else:
@@ -46,21 +47,26 @@ init_time = init_time .replace(':','-')
 the_dir = os.path.join(data_dir,  init_time )
 os.mkdir(the_dir)
 
-#save off parameters that the test scripts use
+# save off parameters that the test scripts use
 input_data = {'ram_pct_to_use':ram_pct_to_use, 'test_cycle_time': test_cycle_time, 'data_save_interval':data_save_interval}
 
-with open('data.json', 'w', encoding='utf-8') as f:
+config_file = os.path.join(os.path.dirname(__file__), "data.json")
+with open(config_file, 'w', encoding='utf-8') as f:
     json.dump(input_data, f, ensure_ascii=False, indent=4)
 
 with open(os.path.join(the_dir,'data.json'), 'w', encoding='utf-8') as f:
     json.dump(input_data, f, ensure_ascii=False, indent=4)
 
 
-#save off the code state
+# save off the code state
 home = os.getcwd()
 os.chdir(os.path.dirname(os.path.abspath(__file__)))
-git_show = str(subprocess.check_output(["git", "show"]))
-git_status = str(subprocess.check_output(["git", "status"]))
+try:
+    git_show = str(subprocess.check_output(["git", "show"]))
+    git_status = str(subprocess.check_output(["git", "status"]))
+except:
+    git_show = "UNKNOWN"
+    git_status = "UNKNOWN"
 git_dict = {'time':init_time,'git show':git_show,'git status':git_status}
 
 with open(os.path.join(the_dir,'git_status.json'),"w") as statfile:
@@ -68,7 +74,7 @@ with open(os.path.join(the_dir,'git_status.json'),"w") as statfile:
 
 os.chdir(home)
 
-#start logging processes
+# start logging processes
 subprocess.Popen([sys.executable,os.path.abspath('test_ram.py'),str(the_dir)], stdin=None, stdout=None, stderr=None)
 time.sleep(1)
 
@@ -81,16 +87,16 @@ time.sleep(1)
 subprocess.Popen([sys.executable,os.path.abspath('test_networks.py'),str(the_dir)], stdin=None, stdout=None, stderr=None)
 time.sleep(1)
 
-run_cams = False        #adds the ability to test attached cameras.  Feature incomplete.
-if 'linux' in sys.platform:
-    if run_cams == True:
+run_cams = False # adds the ability to test attached cameras.  Feature incomplete.  TODO complete feature
+if 'linux' in sys.platform and run_cams == True:
         subprocess.Popen([sys.executable,os.path.abspath('test_pi_cam.py'),str(the_dir)], stdin=None, stdout=None, stderr=None)
         time.sleep(1)
 
 
 while True:
     time.sleep(1)
-    print("%.2f (heartbeat)" % time.time())#+' (heartbeat)')
+    print("%.2f (heartbeat)" % time.time())
 
+# TODO dump to log
 
 
