@@ -60,7 +60,7 @@ def find_and_load_data(keyword):
             df = pd.read_csv(os.path.join(selected_dir,filename))
             the_data+= [df]
         except (pd.errors.EmptyDataError, pd.errors.ParserError) as err:
-            print(f"Skipping {path}: {err}")
+            print(f"Skipping {filename}: {err}")
 
     result = pd.concat(the_data)
     result.sort_values(by=['time'], inplace=True)

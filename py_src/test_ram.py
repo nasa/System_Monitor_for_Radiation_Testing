@@ -48,6 +48,7 @@ def ram_test(data_dirname):
     old_pct = ram_pct
 
     print('allocating ram...')
+    # TODO: add warning if RAM is already used at or above target load
     while ram_pct < ram_pct_to_use:
 
         ram_soaker += ['1' * 512000]
@@ -119,7 +120,7 @@ if __name__ == '__main__':
     try:
         data_dirname = sys.argv[1]
     except:
-        data_dir = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'demo')
+        data_dirname = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'data', 'demo')
 
     if os.path.exists(data_dirname):
         pass
