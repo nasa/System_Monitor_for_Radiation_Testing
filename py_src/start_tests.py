@@ -74,22 +74,23 @@ with open(os.path.join(the_dir,'git_status.json'),"w") as statfile:
 
 os.chdir(home)
 
-# start logging processes
-subprocess.Popen([sys.executable,os.path.abspath('test_ram.py'),str(the_dir)], stdin=None, stdout=None, stderr=None)
+# start logging processes (use full paths so this works from any directory)
+script_dir = os.path.dirname(os.path.abspath(__file__))
+subprocess.Popen([sys.executable,os.path.join(script_dir,'test_ram.py'),str(the_dir)], stdin=None, stdout=None, stderr=None)
 time.sleep(1)
 
-subprocess.Popen([sys.executable,os.path.abspath('test_cpu.py'),str(the_dir)], stdin=None, stdout=None, stderr=None)
+subprocess.Popen([sys.executable,os.path.join(script_dir,'test_cpu.py'),str(the_dir)], stdin=None, stdout=None, stderr=None)
 time.sleep(1)
 
-subprocess.Popen([sys.executable,os.path.abspath('test_disks.py'),str(the_dir)], stdin=None, stdout=None, stderr=None)
+subprocess.Popen([sys.executable,os.path.join(script_dir,'test_disks.py'),str(the_dir)], stdin=None, stdout=None, stderr=None)
 time.sleep(1)
 
-subprocess.Popen([sys.executable,os.path.abspath('test_networks.py'),str(the_dir)], stdin=None, stdout=None, stderr=None)
+subprocess.Popen([sys.executable,os.path.join(script_dir,'test_networks.py'),str(the_dir)], stdin=None, stdout=None, stderr=None)
 time.sleep(1)
 
 run_cams = False # adds the ability to test attached cameras.  Feature incomplete.  TODO complete feature
 if 'linux' in sys.platform and run_cams == True:
-        subprocess.Popen([sys.executable,os.path.abspath('test_pi_cam.py'),str(the_dir)], stdin=None, stdout=None, stderr=None)
+        subprocess.Popen([sys.executable,os.path.join(script_dir,'test_pi_cam.py'),str(the_dir)], stdin=None, stdout=None, stderr=None)
         time.sleep(1)
 
 
